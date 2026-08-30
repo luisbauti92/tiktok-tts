@@ -750,6 +750,7 @@
     "settingsTitle": "机器人设置",
     "settingsDesc": "调整每个用户点歌的冷却时间、队列最大数量，并封禁滥用 !p 命令的用户。"
   },
+  "voiceGroup": { "macosMexicanSpanish": "macOS 语音 — 西班牙语（墨西哥）" },
   "voiceTour": {
     "introTitle": "语音与音频",
     "introDesc": "在这里设置朗读聊天的语音：语言、语速、音量，以及根据消息语言决定是否朗读。",

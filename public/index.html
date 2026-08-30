@@ -5027,6 +5027,10 @@
     voiceDropdownText.textContent = voiceObj.name;
   }
 
+  function getVoiceLanguage(id = selectedVoice || appSettings.voice) {
+    return availableVoices.find(v => v.id === id)?.lang || id || 'es-MX';
+  }
+
   function toggleVoiceDropdown() {
     const isOpen = voiceDropdownMenu.classList.contains('show');
     if (isOpen) {
@@ -5044,7 +5048,7 @@
   }
 
   function syncTtsVoiceLang(id) {
-    fetch('/api/config', { method: 'PATCH', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ ttsVoiceLang: id }) }).catch(() => {});
+    fetch('/api/config', { method: 'PATCH', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ ttsVoiceLang: getVoiceLanguage(id) }) }).catch(() => {});
   }
 
   function toggleLangFilter(checkbox) {
@@ -5114,8 +5118,9 @@
         });
       };
 
-      addGroup('Google — Español', availableVoices.filter(v => v.id.startsWith('es')));
-      addGroup('Google — Otros idiomas', availableVoices.filter(v => !v.id.startsWith('es')));
+      addGroup(t('voiceGroup.macosMexicanSpanish'), availableVoices.filter(v => v.provider === 'macos'));
+      addGroup('Google — Español', availableVoices.filter(v => v.provider === 'google' && v.id.startsWith('es')));
+      addGroup('Google — Otros idiomas', availableVoices.filter(v => v.provider === 'google' && !v.id.startsWith('es')));
 
       // Apply saved voice or default to first Spanish
       const savedVoice = appSettings.voice;
@@ -6153,7 +6158,7 @@
 
   function getSayUsernameConnector() {
     if (!appSettings.sayUsernameConnector) return null;
-    return SAY_USERNAME_CONNECTOR_WORD[appSettings.voice] || DEFAULT_CONNECTOR_WORD;
+    return SAY_USERNAME_CONNECTOR_WORD[getVoiceLanguage()] || DEFAULT_CONNECTOR_WORD;
   }
 
   // Modal "Idiomas permitidos" (filtro por diccionario de palabras).
@@ -6174,7 +6179,7 @@
   }
 
   function renderDictLangModal() {
-    const voiceLang = VOICE_TO_DICT_LANG_UI[appSettings.voice] || null;
+    const voiceLang = VOICE_TO_DICT_LANG_UI[getVoiceLanguage()] || null;
     const list = document.getElementById('dictLangList');
     const na = document.getElementById('dictLangNA');
     list.innerHTML = '';

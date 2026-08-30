@@ -750,6 +750,7 @@
     "settingsTitle": "봇 설정",
     "settingsDesc": "사용자별 신청 쿨다운, 대기열 최대 개수를 조정하고 !p 명령을 남용하는 사용자를 차단하세요."
   },
+  "voiceGroup": { "macosMexicanSpanish": "macOS 음성 — 스페인어(멕시코)" },
   "voiceTour": {
     "introTitle": "음성 및 오디오",
     "introDesc": "채팅을 읽어주는 음성을 설정합니다: 언어, 속도, 볼륨, 그리고 메시지 언어에 따라 읽을지 여부.",

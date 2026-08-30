@@ -750,6 +750,7 @@
     "settingsTitle": "Configurações do bot",
     "settingsDesc": "Ajuste o cooldown entre pedidos por usuário, o máximo de músicas na fila, e banha usuários que abusarem do comando !p."
   },
+  "voiceGroup": { "macosMexicanSpanish": "Vozes do macOS — Espanhol (México)" },
   "voiceTour": {
     "introTitle": "Voz e áudio",
     "introDesc": "Aqui você configura a voz que lê o chat: idioma, velocidade, volume e quais mensagens são lidas de acordo com o idioma em que estão escritas.",

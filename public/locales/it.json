@@ -750,6 +750,7 @@
     "settingsTitle": "Impostazioni del bot",
     "settingsDesc": "Regola il cooldown tra le richieste per utente, il numero massimo in coda e banna chi abusa del comando !p."
   },
+  "voiceGroup": { "macosMexicanSpanish": "Voci macOS — Spagnolo (Messico)" },
   "voiceTour": {
     "introTitle": "Voce e audio",
     "introDesc": "Qui configuri la voce che legge la chat: lingua, velocità, volume e quali messaggi vengono letti in base alla lingua in cui sono scritti.",

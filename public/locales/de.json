@@ -750,6 +750,7 @@
     "settingsTitle": "Bot-Einstellungen",
     "settingsDesc": "Stelle die Abklingzeit zwischen Anfragen pro Nutzer, die maximale Warteschlangenlänge ein und sperre Nutzer, die den !p-Befehl missbrauchen."
   },
+  "voiceGroup": { "macosMexicanSpanish": "macOS-Stimmen — Spanisch (Mexiko)" },
   "voiceTour": {
     "introTitle": "Stimme & Audio",
     "introDesc": "Hier stellst du die Stimme ein, die den Chat vorliest: Sprache, Geschwindigkeit, Lautstärke und welche Nachrichten je nach Sprache vorgelesen werden.",

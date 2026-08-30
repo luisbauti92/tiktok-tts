@@ -750,6 +750,7 @@
     "settingsTitle": "Botの設定",
     "settingsDesc": "ユーザーごとのリクエスト間隔、キューの最大数を調整し、!pコマンドを乱用するユーザーをBANできます。"
   },
+  "voiceGroup": { "macosMexicanSpanish": "macOSの音声 — スペイン語（メキシコ）" },
   "voiceTour": {
     "introTitle": "音声とオーディオ",
     "introDesc": "チャットを読み上げる音声を設定します：言語、速度、音量、そしてどの言語のメッセージを読み上げるか。",

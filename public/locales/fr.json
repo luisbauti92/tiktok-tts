@@ -750,6 +750,7 @@
     "settingsTitle": "Paramètres du bot",
     "settingsDesc": "Ajustez le délai entre les demandes par utilisateur, le nombre max en file, et bannissez les utilisateurs qui abusent de la commande !p."
   },
+  "voiceGroup": { "macosMexicanSpanish": "Voix macOS — Espagnol (Mexique)" },
   "voiceTour": {
     "introTitle": "Voix et audio",
     "introDesc": "Configurez ici la voix qui lit le chat : langue, vitesse, volume et quels messages sont lus selon leur langue.",

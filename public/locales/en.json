@@ -750,6 +750,7 @@
     "settingsTitle": "Bot Settings",
     "settingsDesc": "Adjust the cooldown between requests per user, the max songs allowed in queue, and ban users who abuse the !p command."
   },
+  "voiceGroup": { "macosMexicanSpanish": "macOS voices — Spanish (Mexico)" },
   "voiceTour": {
     "introTitle": "Voice & Audio",
     "introDesc": "Set up the voice that reads chat: language, speed, volume, and which messages get read based on their language.",

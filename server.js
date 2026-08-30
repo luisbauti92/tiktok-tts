@@ -9,6 +9,8 @@ const fs = require('fs');
 const multer = require('multer');
 const crypto = require('crypto');
 const os = require('os');
+const { execFile } = require('child_process');
+const { promisify } = require('util');
 const QRCode = require('qrcode');
 const { createMusicEngine } = require('./music-engine');
 const { createModerationStore } = require('./moderation-store');
@@ -19,6 +21,46 @@ const { bus: telemetryBus } = require('./telemetry');
 
 const RESOURCE_BASE = process.env.TIKTOK_RESOURCES_PATH || __dirname;
 const DATA_BASE = process.env.TIKTOK_USER_DATA_PATH || RESOURCE_BASE;
+const execFileAsync = promisify(execFile);
+
+const MACOS_SYSTEM_VOICES = [
+  { id: 'macos:eddy-es-mx', name: 'Eddy — Español (México)', systemName: 'Eddy (Español (México))', lang: 'es-MX', flag: 'MX' },
+  { id: 'macos:reed-es-mx', name: 'Reed — Español (México)', systemName: 'Reed (Español (México))', lang: 'es-MX', flag: 'MX' },
+  { id: 'macos:rocko-es-mx', name: 'Rocko — Español (México)', systemName: 'Rocko (Español (México))', lang: 'es-MX', flag: 'MX' },
+  { id: 'macos:paulina-es-mx', name: 'Paulina — Español (México)', systemName: 'Paulina', lang: 'es-MX', flag: 'MX' },
+];
+const MACOS_VOICE_BY_ID = new Map(MACOS_SYSTEM_VOICES.map((voice) => [voice.id, voice]));
+let macosVoicesCache = null;
+
+async function getInstalledMacosVoices() {
+  if (process.platform !== 'darwin') return [];
+  if (macosVoicesCache) return macosVoicesCache;
+  try {
+    const { stdout } = await execFileAsync('/usr/bin/say', ['-v', '?'], { timeout: 10000, maxBuffer: 1024 * 1024 });
+    macosVoicesCache = MACOS_SYSTEM_VOICES.filter((voice) => stdout.split('\n').some((line) =>
+      line.startsWith(voice.systemName) && /\bes_MX\b/.test(line)));
+  } catch (err) {
+    log('warn', 'tts', 'no se pudieron detectar voces de macOS', { error: err.message });
+    macosVoicesCache = [];
+  }
+  return macosVoicesCache;
+}
+
+async function generateMacosVoiceAudio(text, voice) {
+  const tmpDir = await fs.promises.mkdtemp(path.join(os.tmpdir(), 'tiktok-tts-voice-'));
+  const aiffPath = path.join(tmpDir, 'speech.aiff');
+  const wavPath = path.join(tmpDir, 'speech.wav');
+  try {
+    await execFileAsync('/usr/bin/say', ['-v', voice.systemName, '-o', aiffPath, text], { timeout: 30000 });
+    await execFileAsync('/usr/bin/afconvert', [aiffPath, wavPath, '-f', 'WAVE', '-d', 'LEI16'], { timeout: 30000 });
+    const stat = await fs.promises.stat(wavPath);
+    if (stat.size < 100) throw new Error('macOS generó un audio vacío');
+    return { tmpDir, wavPath };
+  } catch (err) {
+    await fs.promises.rm(tmpDir, { recursive: true, force: true }).catch(() => {});
+    throw err;
+  }
+}
 
 // Motor de música (yt-dlp): búsqueda, metadata y streaming de audio.
 // log/broadcast son function declarations (hoisted); los callbacks corren después.
@@ -1775,16 +1817,38 @@ app.post('/api/disconnect', (req, res) => {
 
 // Text to Speech endpoint
 app.post('/api/tts', async (req, res) => {
-  const { text, voice = 'es' } = req.body || {};
+  const { text, voice: requestedVoice = 'es' } = req.body || {};
+  let voice = requestedVoice;
+  const macosVoice = MACOS_VOICE_BY_ID.get(voice);
   if (!text) return res.status(400).json({ error: 'Texto requerido' });
   if (isTTSRateLimited()) {
-    telemetryBus.emit('tts:rate-limited', { lang: voice });
+    telemetryBus.emit('tts:rate-limited', { lang: macosVoice?.lang || voice });
     return res.status(429).json({ error: 'Rate limit activo', retryAfter: config.TTS_RATE_WINDOW_MS });
   }
   const limitedText = sanitizeForTTS(text.substring(0, config.TTS_MAX_CHARS));
   log('info', 'tts', 'request', { voice, len: limitedText.length });
   // Solo idioma y longitud: nunca el texto leído.
-  telemetryBus.emit('tts:spoken', { lang: voice, slow: !!config.ttsSlowSpeech });
+  telemetryBus.emit('tts:spoken', { lang: macosVoice?.lang || voice, slow: !!config.ttsSlowSpeech });
+
+  // ── Voces nativas de macOS (offline) ───────────────────────
+  if (macosVoice) {
+    try {
+      const installed = await getInstalledMacosVoices();
+      if (!installed.some((item) => item.id === macosVoice.id)) throw new Error('La voz seleccionada no está instalada');
+      const { tmpDir, wavPath } = await generateMacosVoiceAudio(limitedText, macosVoice);
+      log('info', 'tts', 'audio macOS listo', { voice: macosVoice.id, len: limitedText.length });
+      res.setHeader('Content-Type', 'audio/wav');
+      res.setHeader('Cache-Control', 'no-store');
+      return res.sendFile(wavPath, (err) => {
+        fs.promises.rm(tmpDir, { recursive: true, force: true }).catch(() => {});
+        if (err && !res.headersSent) res.status(500).json({ error: err.message });
+      });
+    } catch (err) {
+      // No dejar el TTS mudo si la voz fue eliminada o macOS falla.
+      log('warn', 'tts', 'voz macOS falló, usando Google TTS', { voice, error: err.message });
+      voice = macosVoice.lang;
+    }
+  }
 
   // ── Google TTS (online, múltiples idiomas) ─────────────────
   try {
@@ -1850,7 +1914,7 @@ app.post('/api/tts', async (req, res) => {
 
 
 // Available voices endpoint
-app.get('/api/voices', (req, res) => {
+app.get('/api/voices', async (req, res) => {
   const voices = [];
 
   // ── Google TTS ──────────────────────────────────────────────
@@ -1882,7 +1946,9 @@ app.get('/api/voices', (req, res) => {
     { id: 'ko', name: '한국어 (Coreano)', flag: 'KR' },
   ];
 
-  voices.push(...googleVoices);
+  voices.push(...googleVoices.map((voice) => ({ ...voice, provider: 'google', lang: voice.id })));
+  const macosVoices = await getInstalledMacosVoices();
+  voices.push(...macosVoices.map(({ systemName, ...voice }) => ({ ...voice, provider: 'macos' })));
   res.json(voices);
 });
 
